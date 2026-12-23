@@ -475,6 +475,17 @@ function migrate(){
     }
     data.v = 7;
   }
+  if(data.v < 8){
+    for(const ex of data.exercises){
+      if(ex.id === 'e19' && /^Махи (?:гантелями|гантелей) в стороны(?: [(]средний пучок[)])?$/i.test(ex.name.trim())){
+        ex.name = 'Подъём гантелей в стороны (средний пучок)';
+      }
+      if(ex.id === 'e20' && /^Отведение бабочки сидя(?: [(]задний пучок[)])?$/i.test(ex.name.trim())){
+        ex.name = 'Разведение рук в тренажере «Бабочка» (задний пучок)';
+      }
+    }
+    data.v = 8;
+  }
   if(!Array.isArray(data.templates)) data.templates=[];
   save();
 }
