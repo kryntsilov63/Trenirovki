@@ -208,6 +208,13 @@ summary .muted{font-weight:500;font-size:14px}
   dialog img{display:block;width:100%;max-height:56dvh;object-fit:contain;background:#000;border-radius:16px;margin:12px 0}
   dialog .back{display:block;margin-left:auto}
   dialog .credit{font-size:13px;color:var(--muted)}
+
+  .video-only{border:0;border-radius:12px;background:var(--surface2);color:var(--blue);width:44px;height:44px;flex:none;cursor:pointer}
+  dialog .seg{width:100%;margin:12px 0 2px}
+  dialog .seg button{flex:1;min-height:38px}
+  dialog video{width:100%;max-height:48dvh;background:#000;border-radius:14px;margin-top:12px}
+  dialog [hidden]{display:none}
+  dialog .example .sub,dialog .example .credit,dialog .example .danger{margin:12px 0}
 </style>
 </head>
 <body>
@@ -241,7 +248,7 @@ const demos = {
 };
 function demoButton(ex){
   const media = demos[ex.id];
-  if(!media || !['Грудь','Спина','Ноги','Плечи'].includes(ex.group)) return '';
+  if(!media) return `<button class="video-only" data-act="demo" data-id="${esc(ex.id)}" aria-label="Видео: ${esc(ex.name)}">▶</button>`;
   return `<button class="demo" data-act="demo" data-id="${ex.id}" aria-label="Анимация: ${esc(ex.name)}"><img src="${media.thumb}" alt=""></button>`;
 }
 
@@ -260,14 +267,121 @@ function selectionRow(ex, order, added){
 }
 
 const detail = document.getElementById('detail');
-detail.addEventListener('close',()=>detail.replaceChildren());
+let videoURL;
+function releaseVideo(){
+  const player = detail.querySelector('video');
+  if(player) player.pause();
+  if(videoURL) URL.revokeObjectURL(videoURL);
+  videoURL = null;
+}
+detail.addEventListener('close',()=>{
+  if(detail.open) return;
+  releaseVideo();
+  detail.replaceChildren();
+});
+
+// Videos stay in this browser, separate from JSON backups and workout history.
+function videoStore(mode, operation){
+  return new Promise((resolve,reject)=>{
+    const request = indexedDB.open('gym-videos',1);
+    request.onupgradeneeded = () => request.result.createObjectStore('clips');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      try{
+        const tx = db.transaction('clips',mode);
+        const result = operation(tx.objectStore('clips'));
+        tx.oncomplete = () => resolve(result.result);
+        tx.onabort = () => reject(tx.error);
+      }catch(error){ reject(error); }
+      finally{ db.close(); }
+    };
+  });
+}
+async function videoPanel(panel,id){
+  panel.innerHTML = `<video controls playsinline preload="metadata" hidden></video>
+    <p class="sub" role="status">Загрузка…</p>
+    <input type="file" accept="video/*,.mp4,.mov" hidden>
+    <button class="btn" disabled>Добавить видео</button>
+    <button class="link danger center" hidden>Удалить видео</button>
+    <p class="credit">Видео хранится только на этом устройстве и не входит в резервную копию.</p>`;
+  const player = panel.querySelector('video');
+  const status = panel.querySelector('[role=status]');
+  const input = panel.querySelector('input');
+  const [choose,remove] = panel.querySelectorAll('button');
+  function display(clip){
+    if(!panel.isConnected || !detail.open) return;
+    releaseVideo();
+    player.hidden = !clip;
+    remove.hidden = !clip;
+    choose.textContent = clip ? 'Заменить видео' : 'Добавить видео';
+    choose.disabled = false;
+    status.textContent = '';
+    if(clip){
+      videoURL = URL.createObjectURL(clip);
+      player.src = videoURL;
+    }else{
+      player.removeAttribute('src');
+    }
+  }
+  player.onerror = ()=>{
+    if(!player.hidden) status.textContent = 'Не удалось воспроизвести ролик. Попробуй MP4 с кодеком H.264.';
+  };
+  async function saveClip(clip){
+    choose.disabled = remove.disabled = true;
+    status.textContent = clip ? 'Сохранение…' : 'Удаление…';
+    try{
+      await videoStore('readwrite',store => clip ? store.put(clip,id) : store.delete(id));
+      display(clip);
+    }catch(error){
+      status.textContent = error.name === 'QuotaExceededError' ? 'На устройстве недостаточно места.' : 'Ошибка записи. Попробуй ещё раз.';
+    }finally{
+      choose.disabled = remove.disabled = false;
+    }
+  }
+  choose.onclick = () => input.click();
+  input.onchange = () => {
+    const file = input.files[0];
+    input.value = '';
+    if(!file) return;
+    if(!file.size || !(file.type.startsWith('video/') || /\.(mov|mp4)$/i.test(file.name))){
+      status.textContent = 'Выбери видеофайл.';
+      return;
+    }
+    if(!player.hidden && !confirm('Заменить сохранённое видео?')) return;
+    saveClip(file.slice(0,file.size,file.type || 'video/mp4'));
+  };
+  remove.onclick = () => {
+    if(confirm('Удалить видео из приложения на этом устройстве?')) saveClip(null);
+  };
+  try{
+    display(await videoStore('readonly',store=>store.get(id)));
+  }catch{
+    status.textContent = 'Хранилище видео недоступно. Открой приложение в обычном режиме.';
+  }
+}
 function showDetail(ex,animation){
+  const media = demos[ex.id];
   const body = animation
-    ? `<h2 id="detail-title">${esc(ex.name)}</h2><img src="${demos[ex.id].motion}" alt="${esc(ex.name)}"><p class="credit">Lift Manual</p>`
+    ? `<h2 id="detail-title">${esc(ex.name)}</h2>
+       ${media ? '<div class="seg" role="group" aria-label="Демонстрация"><button>Анимация</button><button>Видео</button></div>' : ''}
+       <div class="example"></div>`
     : renderExDetail(ex,true);
   detail.innerHTML = '<button class="back" data-act="closeDetail">Закрыть ×</button>'+body;
   detail.showModal();
   detail.scrollTop=0;
+  if(!animation) return;
+  const tabs = detail.querySelectorAll('.seg button');
+  function select(index){
+    releaseVideo();
+    tabs.forEach((button,n)=>button.setAttribute('aria-pressed',String(n===index)));
+    const panel = document.createElement('section');
+    detail.querySelector('.example').replaceChildren(panel);
+    if(index===1) videoPanel(panel,ex.id);
+    else panel.innerHTML = `<img src="${media.motion}" alt="${esc(ex.name)}"><p class="credit">Lift Manual</p>`;
+  }
+  tabs.forEach((button,n)=>button.onclick=()=>select(n));
+  select(media ? 0 : 1);
 }
 
 const KEY = 'gym:v1';
@@ -648,7 +762,7 @@ function renderProgress(){
     });
     h+='</div>';
   });
-  h+=`<h2>Резервная копия</h2><div class="backup"><p>Данные хранятся только в этом телефоне. Если удалить иконку с экрана «Домой», они пропадут. Раз в месяц сохраняй копию в «Файлы».</p>
+  h+=`<h2>Резервная копия</h2><div class="backup"><p>Данные хранятся только в этом телефоне. Если удалить иконку с экрана «Домой», они пропадут. Раз в месяц сохраняй копию в «Файлы». Видео в копию не входят.</p>
     <button class="btn sec" data-act="exportData">Сохранить копию</button>
     <button class="btn sec gap" data-act="importData">Восстановить из копии</button>
     <input type="file" id="importFile" accept=".json,application/json" hidden></div>`;
@@ -816,10 +930,11 @@ document.addEventListener('click',e=>{
       if(!name){ toast('Введи название'); break; }
       ex.name=name; ex.group=document.getElementById('ex-group').value; exEdit=false; save(); render(); toast('Сохранено'); break; }
     case 'exDel': { if(!armed(b,'Нажми ещё раз, чтобы удалить')) break; const ex=exById(progEx); ex.deleted=true;
+      videoStore('readwrite',store=>store.delete(ex.id)).catch(()=>toast('Не удалось удалить видео'));
       data.templates.forEach(t=>{ t.exIds=t.exIds.filter(x=>x!==ex.id); });
       if(data.active) data.active.items=data.active.items.filter(it=>it.exId!==ex.id);
       progEx=null; exEdit=false; save(); render(); toTop(); toast('Упражнение удалено'); break; }
-    case 'reset': if(!armed(b,'Точно стереть? Нажми ещё раз')) break; data=defaults(); migrate(); progEx=null; rest=null; sheet=false; save(); render(); toast('Данные стёрты'); break;
+    case 'reset': if(!armed(b,'Точно стереть? Нажми ещё раз')) break; videoStore('readwrite',store=>store.clear()).catch(()=>toast('Не удалось очистить видео')); data=defaults(); migrate(); progEx=null; rest=null; sheet=false; save(); render(); toast('Данные стёрты'); break;
     case 'bm': bodyMetric=b.dataset.k; render(); break;
     case 'addBody': {
       const en={id:uid(), ts:Date.now(), date:document.getElementById('b-date').value||today()}; let any=false;
