@@ -454,6 +454,17 @@ function migrate(){
     }
     data.v = 5;
   }
+  if(data.v < 6){
+    for(const ex of data.exercises){
+      if(ex.id === 'e8' && ex.name.trim() === 'Жим платформы'){
+        ex.name = 'Жим ногами под углом 45°';
+      }
+      if(ex.id === 'e12' && /^Разгибани[ея] (?:[(]квадрицепс[)]|квадрицепс)$/i.test(ex.name.trim())){
+        ex.name = 'Разгибание ног';
+      }
+    }
+    data.v = 6;
+  }
   if(!Array.isArray(data.templates)) data.templates=[];
   save();
 }
