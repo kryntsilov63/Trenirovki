@@ -15,16 +15,18 @@
 :root{
   color-scheme: light;
   --bg:#F2F3F5; --surface:#FFFFFF; --surface2:#E7E9ED; --ink:#15181D; --muted:#6A707B; --line:#DCDFE4;
-  --btn:#15181D; --btn-ink:#FFFFFF;
+  --btn:#245BD6; --btn-ink:#FFFFFF; --tint:#E3EDFF; --today:#00796E;
+  --week-start:#ECF4FF; --week-end:#F3F9FD; --disc:#DAE4F2; --rim:#BDCDE2;
   --red:#D3392B; --blue:#2457D1; --yellow:#D99E0B; --green:#2C9A57; --steel:#8A919C;
   --good:#2C9A57; --warn:#B9740B;
 }
 @media (prefers-color-scheme: dark){
   :root{
     color-scheme: dark;
-    --bg:#000000; --surface:#17181B; --surface2:#25272B; --ink:#F2F3F5; --muted:#9097A1; --line:#2D3035;
-    --btn:#F2F3F5; --btn-ink:#000000;
-    --red:#F0503F; --blue:#5584F2; --yellow:#F2BE2E; --green:#3DBA6C; --steel:#9AA1AC;
+    --bg:#080B11; --surface:#151A23; --surface2:#222A37; --ink:#F4F7FF; --muted:#A0ADBF; --line:#2B3545;
+    --btn:#3064DE; --btn-ink:#FFFFFF; --tint:#152B4A; --today:#50DECB;
+    --week-start:#182A48; --week-end:#131C28; --disc:#2B3C54; --rim:#41546D;
+    --red:#F0503F; --blue:#80B5FF; --yellow:#F2BE2E; --green:#3DBA6C; --steel:#9AA1AC;
     --good:#3DBA6C; --warn:#F2BE2E;
   }
 }
@@ -47,17 +49,29 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:30px 0 10px}
 .empty{color:var(--muted);padding:12px 2px 18px}
 
 /* week */
-.week{background:var(--surface);border-radius:24px;padding:20px;display:flex;align-items:center;gap:18px;margin-bottom:14px}
-.plates{display:grid;grid-template-columns:repeat(3,44px);gap:8px 10px;flex:none}
-.day{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted);line-height:1}
-.day.today{color:var(--ink);font-weight:700}
-.bigplate{width:44px;height:44px;border-radius:50%;
-  background:radial-gradient(circle, var(--surface) 0 5.5px, var(--ink) 6px 8px, var(--blue) 8.5px 17.5px, rgba(0,0,0,.2) 18px 18.8px, var(--blue) 19.3px);}
-.bigplate.off{background:radial-gradient(circle, var(--surface) 0 5.5px, var(--line) 6px 8px, var(--surface2) 8.5px 17.5px, var(--line) 18px 18.8px, var(--surface2) 19.3px)}
-.day.today .bigplate.off{box-shadow:0 0 0 2px var(--surface), 0 0 0 3.5px var(--muted)}
-.weekinfo{flex:1;min-width:0;text-align:center}
-.weekinfo .ln{display:block}
-.weekn{font-size:48px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.week{
+  background:linear-gradient(125deg,var(--week-start),var(--week-end));
+  border:1px solid var(--line);border-radius:22px;padding:20px 10px 16px;
+  margin-bottom:14px;text-align:center
+}
+.plates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.day{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--muted);line-height:1.2}
+.day.today{color:var(--today);font-weight:750}
+.bigplate{
+  width:min(78%,44px);aspect-ratio:1;border-radius:50%;
+  --face:#387BFA;--edge:#83B5FF;
+  background:radial-gradient(circle closest-side,var(--week-end) 24%,var(--edge) 26% 36%,var(--face) 38% 76%,var(--edge) 78% 82%,var(--face) 84%)
+}
+.bigplate.off{--face:var(--disc);--edge:var(--rim)}
+.today .bigplate{outline:2px solid var(--today);outline-offset:2px}
+.weekinfo{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 0}
+.weekn{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--blue)}
+.weeklabel{text-align:left;font-size:15px;line-height:1.25;font-weight:600}
+.weeklast{margin-top:11px;color:var(--muted);font-size:14px}
+@media(max-width:355px){
+  .week{padding-inline:6px}
+  nav.tabs button{font-size:13px;padding-inline:1px}
+}
 
 /* buttons */
 .btn{appearance:none;border:0;border-radius:14px;padding:15px 18px;font:inherit;font-weight:650;background:var(--btn);color:var(--btn-ink);width:100%;cursor:pointer;display:block}
@@ -92,7 +106,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   padding:8px 10px calc(8px + env(safe-area-inset-bottom));
   background:var(--bg);border-top:1px solid var(--line)}
 .tabs button{flex:1;max-width:180px;background:none;border:0;font:inherit;font-size:15px;font-weight:600;color:var(--muted);padding:11px 4px;border-radius:12px;cursor:pointer}
-.tabs button[aria-current="page"]{color:var(--ink);background:var(--surface)}
+.tabs button[aria-current="page"]{color:var(--blue);background:var(--tint)}
 
 /* rest timer */
 .rest{max-width:536px;margin:8px auto;width:calc(100% - 24px);
@@ -148,7 +162,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .chart.nodata{padding:28px 18px;color:var(--muted);text-align:center}
 .stats{display:flex;gap:10px;margin:12px 0 4px}
 .stat{flex:1;background:var(--surface);border-radius:16px;padding:12px 14px}
-.stat b{display:block;font-size:22px;font-weight:800}
+.stat b{color:var(--blue);display:block;font-size:22px;font-weight:800}
 .stat span{font-size:13px;color:var(--muted)}
 
 /* chips & forms */
@@ -183,7 +197,7 @@ summary .muted{font-weight:500;font-size:14px}
 .tpl-meta{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:var(--muted);flex-wrap:wrap}
 .dots{display:inline-flex;gap:3px}
 .dots .plate{width:12px;height:12px;margin:0;background:radial-gradient(circle, transparent 0 2px, var(--c) 2.5px)}
-.pick.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.pick.on{box-shadow:inset 0 0 0 2px var(--blue)}
 .ord{min-width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:800;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
 .savebar{position:sticky;bottom:0;padding:10px 0 12px;background:linear-gradient(transparent, var(--bg) 30%)}
 .loading{padding:60px 0;text-align:center;color:var(--muted)}
@@ -700,11 +714,23 @@ function renderWorkout(){
   const cnt=data.sessions.filter(s=>s.date>=days[0] && s.date<=days[6]).length;
   const all=sortedDesc(), last=all[0];
   const DN=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-  const plates=days.map((d,k)=>`<span class="day ${d===td?'today':''}"><span class="bigplate ${data.sessions.some(s=>s.date===d)?'':'off'}"></span>${DN[k]}</span>`).join('');
+  const workoutDates=new Set(data.sessions.map(s=>s.date));
+  const plates=days.map((date,k)=>{
+    const trained=workoutDates.has(date);
+    const current=date===td;
+    const label=[DN[k],current?'сегодня':'',trained?'была тренировка':''].filter(Boolean).join(', ');
+    return `<span class="day ${current?'today':''}" role="img" aria-label="${label}">
+      <span class="bigplate ${trained?'':'off'}"></span>${DN[k]}</span>`;
+  }).join('');
   h+=`<div class="top"><h1>Тренировки</h1><div class="sub">4 подхода по 8–12 повторений, отдых 4–5 минут</div></div>
-    <div class="week"><div class="plates" aria-hidden="true">${plates}</div>
-    <div class="weekinfo"><div class="weekn num">${cnt}</div><div class="muted small" style="margin-top:6px"><span class="ln">${plural(cnt,'тренировка','тренировки','тренировок')}</span><span class="ln">на этой неделе</span>${last?`<span class="ln" style="margin-top:8px">Последняя:</span><span class="ln">${fdate(last.date)}, ${agoText(daysAgo(last.date))}</span>`:''}</div></div></div>
-`;
+    <div class="week">
+      <div class="plates">${plates}</div>
+      <div class="weekinfo">
+        <span class="weekn num">${cnt}</span>
+        <span class="weeklabel">${plural(cnt,'тренировка','тренировки','тренировок')}<br>на этой неделе</span>
+      </div>
+      ${last?`<div class="weeklast">Последняя · ${fdate(last.date)}, ${agoText(daysAgo(last.date))}</div>`:''}
+    </div>`;
   const T=data.templates;
   h+='<h2>Мои тренировки</h2>';
   if(!T.length) h+='<p class="empty" style="padding-top:0">Собери тренировку из своих упражнений — потом она будет запускаться одной кнопкой.</p>';
