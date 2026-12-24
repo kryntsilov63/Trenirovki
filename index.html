@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .set input{width:100%;min-width:0;font-size:20px;font-weight:700;text-align:center;padding:9px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .set input::placeholder{color:var(--muted);opacity:.55}
 .chk{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:transparent;color:var(--muted);font-size:19px;font-weight:700;cursor:pointer}
-.set.done .chk{background:var(--good);border-color:var(--good);color:#fff}
+.set.done .chk{background:var(--btn);border-color:var(--btn);color:#fff}
 .set.done input{border-color:transparent;background:var(--surface2)}
 .x{appearance:none;background:none;border:0;color:var(--muted);font-size:22px;line-height:1;width:26px;height:40px;cursor:pointer}
 
@@ -110,7 +110,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 /* rest timer */
 .rest{max-width:536px;margin:8px auto;width:calc(100% - 24px);
-  background:var(--ink);color:var(--bg);border-radius:18px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px}
+  background:var(--btn);color:var(--btn-ink);border-radius:18px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px}
 .rest .tw{min-width:84px}
 .rest .t{font-size:28px;font-weight:800;line-height:1.05;display:block}
 .rest .l{font-size:12px;line-height:1.2;opacity:.8;display:block}
@@ -120,17 +120,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .seg button{background:none;border:0;color:inherit;font:inherit;font-size:14px;font-weight:650;padding:7px 10px;border-radius:9px;cursor:pointer;opacity:.75}
 .seg button[aria-pressed="true"]{background:var(--bg);color:var(--ink);opacity:1}
 .rest .seg button[aria-pressed="true"]{background:rgba(255,255,255,.9);color:#15181D}
-.restpick{display:flex;align-items:center;gap:10px;margin:-6px 0 16px;font-size:15px;color:var(--muted)}
-.restpick .seg{background:var(--surface2);color:var(--ink)}
-.iostimer{background:var(--surface);border-radius:16px;padding:12px 14px;margin:-4px 0 12px}
-.iostimer + .iostimer{margin-top:-4px}
-.iostimer + .iostimer + *{margin-top:16px}
-.iostimer label{display:flex;align-items:center;gap:12px;font-weight:600;cursor:pointer}
-.iostimer .sw{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:999px;background:var(--surface2);position:relative;flex:none;cursor:pointer;margin-left:auto;transition:background .15s}
-.iostimer .sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
-.iostimer .sw:checked{background:var(--good)}
-.iostimer .sw:checked::after{transform:translateX(20px)}
-.iostimer p{font-size:13px;color:var(--muted);margin-top:6px}
+ .work-settings{display:grid;gap:8px;margin-bottom:16px}
+.work-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border-radius:16px;padding:8px 14px;min-height:56px;font-weight:600}
+label.work-row{cursor:pointer}
+.work-row .seg{width:clamp(164px,49vw,202px);background:var(--surface2);color:var(--ink);flex:none}
+.work-row .seg button{flex:1;padding-inline:0;white-space:nowrap;min-height:34px;padding:5px 0}
+.work-row .seg button[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink)}
+@media(max-width:355px){.work-row{padding-inline:10px}.work-row .seg button{font-size:13px;padding-inline:5px}}
+.work-row .sw{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:999px;background:var(--surface2);position:relative;flex:none;cursor:pointer;margin-left:auto;transition:background .15s}
+.work-row .sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.work-row .sw:checked{background:var(--btn)}
+.work-row .sw:checked::after{transform:translateX(20px)}
+
 
 /* sheet */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:flex;align-items:flex-end;justify-content:center}
@@ -175,7 +176,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .full{grid-column:1/-1}
 .chkrow{display:flex;align-items:center;gap:10px;font-size:15px}
 .chkrow input{width:20px;height:20px}
-.dateinp{font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:5px 8px}
+ .dateinp{font:inherit;font-size:16px;color:var(--blue);background:var(--surface2);border:0;border-radius:12px;padding:0 10px;height:40px;width:clamp(164px,49vw,202px);min-width:0;text-align:center;cursor:pointer}
+.dateinp::-webkit-date-and-time-value{text-align:center}
 
 /* history */
 details{background:var(--surface);border-radius:16px;margin-bottom:8px;padding:13px 14px}
@@ -695,10 +697,13 @@ function itemCard(it,ii){
 function renderWorkout(){
   const a=data.active; let h='';
   if(a){
-    h+=`<div class="top"><h1>${esc(a.name||'Тренировка')}</h1><div class="sub">Дата: <input type="date" class="dateinp" data-f="adate" value="${a.date}" aria-label="Дата тренировки"></div></div>
-      <div class="restpick">Отдых ${restSeg()}</div>
-      <div class="iostimer"><label for="ios-t">Таймер iPhone<input type="checkbox" class="sw" id="ios-t" data-f="iostimer" ${data.iosTimer?'checked':''}></label></div>
-      <div class="iostimer"><label for="app-t">Таймер приложения<input type="checkbox" class="sw" id="app-t" data-f="apptimer" ${appTimer()?'checked':''}></label></div>`;
+    h+=`<div class="top"><h1>${esc(a.name||'Тренировка')}</h1></div>
+    <div class="work-settings">
+      <label class="work-row">Дата<input type="date" class="dateinp" data-f="adate" value="${a.date}" aria-label="Дата тренировки"></label>
+      <div class="work-row">Отдых ${restSeg()}</div>
+      <label class="work-row" for="ios-t">Таймер iPhone<input type="checkbox" class="sw" id="ios-t" data-f="iostimer" ${data.iosTimer?'checked':''}></label>
+      <label class="work-row" for="app-t">Таймер приложения<input type="checkbox" class="sw" id="app-t" data-f="apptimer" ${appTimer()?'checked':''}></label>
+    </div>`;
     if(!a.items.length) h+='<p class="empty">Добавь первое упражнение — вес подставится из прошлого раза.</p>';
     else h+='<p class="sub" style="margin:4px 0 14px">Серые цифры — повторения прошлого раза. Нажми ✓, и они подставятся, если не вводил свои.</p>';
     a.items.forEach((it,ii)=>{ h+=itemCard(it,ii); });
