@@ -678,7 +678,7 @@ function itemCard(it,ii){
   const L=lastFor(ex.id), hn=hint(ex,L), bw=ex.type==='bw';
   let h=`<div class="card"><div class="card-h">${demoButton(ex)||`<span class="plate" style="--c:var(--${gc(ex.group)})"></span>`}
     <div style="flex:1;min-width:0"><div class="exname"><button class="exercise-title" data-act="history" data-id="${esc(ex.id)}">${esc(ex.name)}</button></div>
-    <div class="last">${L ? (L.base?'Старт: ':'Прошлый раз: ')+esc(setsText(ex,L.sets)) : 'Ещё нет записей'}</div>
+    <div class="last">${L ? (L.base?'Старт: ':'Прошлый раз:<br>')+esc(setsText(ex,L.sets)) : 'Ещё нет записей'}</div>
     <div class="hint ${hn.cls||''}">${esc(hn.t)}</div></div>
     <button class="x" data-act="rmItem" data-i="${ii}" aria-label="Убрать упражнение">×</button></div>
     <div class="set head"><span></span><span>${bw?'доп. кг':'кг'}</span><span></span><span>повт.</span><span></span><span></span></div>`;
