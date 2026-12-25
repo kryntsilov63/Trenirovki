@@ -186,7 +186,8 @@ summary::-webkit-details-marker{display:none}
 summary .muted{font-weight:500;font-size:14px}
 .hl{font-size:14px;padding:8px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
 .hl:first-of-type{margin-top:10px}
-.hl .r{color:var(--muted);text-align:right}
+.hl.workout-entry{flex-direction:column;gap:3px;text-align:left;overflow-wrap:anywhere}
+.hl.workout-entry .r{color:var(--muted)}
 
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:15px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
@@ -805,7 +806,7 @@ function renderWorkout(){
   if(!all.length) h+='<p class="empty">Здесь появятся сохранённые тренировки.</p>';
   all.slice(0,20).forEach(s=>{
     h+=`<details><summary><span>${fdate(s.date)}${s.name?', '+esc(s.name):''}</span><span class="muted">${s.items.length} ${plural(s.items.length,'упражнение','упражнения','упражнений')}</span></summary>`;
-    s.items.forEach(it=>{ const ex=exById(it.exId); if(ex) h+=`<div class="hl"><span>${esc(ex.name)}</span><span class="r num">${esc(setsText(ex,it.sets))}</span></div>`; });
+    s.items.forEach(it=>{ const ex=exById(it.exId); if(ex) h+=`<div class="hl workout-entry"><span>${esc(ex.name)}</span><span class="r num">${esc(setsText(ex,it.sets))}</span></div>`; });
     h+=`<button class="link danger" data-act="delSession" data-id="${s.id}">Удалить запись</button></details>`;
   });
   return h;
