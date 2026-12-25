@@ -222,7 +222,14 @@ summary .muted{font-weight:500;font-size:14px}
   dialog{width:min(94vw,480px);max-height:86dvh;margin:auto;border:0;border-radius:22px;background:var(--bg);color:var(--ink);padding:16px;overscroll-behavior:contain}
   dialog::backdrop{background:#0009}
   dialog img{display:block;width:100%;max-height:56dvh;object-fit:contain;background:#000;border-radius:16px;margin:12px 0}
-  dialog .back{display:block;margin-left:auto}
+  .detail-close{position:absolute;right:9px;top:10px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;background:none;border:0;border-radius:50%;color:var(--ink)}
+  .detail-close svg{width:32px;height:32px;padding:7px;background:var(--surface2);border-radius:50%}
+  .detail-close:active svg{background:var(--tint);color:var(--blue)}
+  #detail-title{padding-right:44px;overflow-wrap:anywhere;outline:none}
+  h2#detail-title{margin:4px 0 14px;min-height:28px}
+  .li.set-history{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;text-align:left;cursor:default}
+  .set-history .set-date{font-size:14px;color:var(--muted);white-space:nowrap}
+  .set-history .set-results{font-size:clamp(14px,4vw,16px);font-weight:600;overflow-wrap:anywhere}
   dialog .credit{font-size:13px;color:var(--muted)}
 
   .video-only{border:0;border-radius:12px;background:var(--surface2);color:var(--blue);width:44px;height:44px;flex:none;cursor:pointer}
@@ -393,11 +400,11 @@ async function videoPanel(panel,id){
 function showDetail(ex,animation){
   const media = exerciseMedia(ex);
   const body = animation
-    ? `<h2 id="detail-title">${esc(ex.name)}</h2>
+    ? `<h2 id="detail-title" tabindex="-1" autofocus>${esc(ex.name)}</h2>
        ${media ? '<div class="seg" role="group" aria-label="Демонстрация"><button>Анимация</button><button>Видео</button></div>' : ''}
        <div class="example"></div>`
     : renderExDetail(ex,true);
-  detail.innerHTML = '<button class="back" data-act="closeDetail">Закрыть ×</button>'+body;
+  detail.innerHTML = '<button type="button" class="detail-close" data-act="closeDetail" aria-label="Закрыть"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4L16 16M16 4L4 16"/></svg></button>'+body;
   detail.showModal();
   detail.scrollTop=0;
   if(!animation) return;
@@ -855,7 +862,7 @@ function renderProgress(){
 function renderExDetail(ex,preview=false){
   const p=exPoints(ex), u=unitOf(ex), color=`var(--${gc(ex.group)})`;
   let h=preview ? '' : `<div style="display:flex;justify-content:space-between;align-items:center"><button class="back" data-act="back">‹ Все упражнения</button>${exEdit?'':'<button class="link" data-act="exEdit">Изменить</button>'}</div>`;
-  h+=`    <div class="top" style="margin-top:4px"><h1 ${preview?'id="detail-title"':''}>${esc(ex.name)}</h1><div class="sub">${ex.type==='bw'?'Сумма повторений за тренировку':'Максимальный рабочий вес за тренировку'}</div></div>`;
+  h+=`    <div class="top" style="margin-top:4px"><h1 ${preview?'id="detail-title" tabindex="-1" autofocus':''}>${esc(ex.name)}</h1><div class="sub">${ex.type==='bw'?'Сумма повторений за тренировку':'Максимальный рабочий вес за тренировку'}</div></div>`;
   if(!preview && exEdit) h+=`<div class="form" style="margin-bottom:16px">
     <div class="field full"><label for="ex-name">Название</label><input id="ex-name" value="${esc(ex.name)}"></div>
     <div class="field full"><label for="ex-group">Группа мышц</label><select id="ex-group">${GROUPS.map(g=>`<option ${g.name===ex.group?'selected':''}>${esc(g.name)}</option>`).join('')}</select></div>
@@ -872,7 +879,7 @@ function renderExDetail(ex,preview=false){
   h+='<h2>Все подходы</h2>';
   const rows=sortedDesc().filter(s=>s.items.some(i=>i.exId===ex.id));
   if(!rows.length) h+='<p class="empty">Ещё не выполнялось в сохранённых тренировках.</p>';
-  else{ h+='<div class="list">'; rows.forEach(s=>{ const it=s.items.find(i=>i.exId===ex.id); h+=`<div class="li" style="cursor:default"><span class="nm">${fdate(s.date)}</span><span class="v num" style="font-weight:600">${esc(setsText(ex,it.sets))}</span></div>`; }); h+='</div>'; }
+  else{ h+='<div class="list">'; rows.forEach(s=>{ const it=s.items.find(i=>i.exId===ex.id); h+=`<div class="li set-history"><span class="set-date">${fdate(s.date)}</span><span class="set-results num">${esc(setsText(ex,it.sets))}</span></div>`; }); h+='</div>'; }
   if(ex.base) h+=`<p class="sub" style="margin-top:12px">Старт из заметок: ${esc(setsText(ex,lastStartSets(ex)))}</p>`;
   return h;
 }
