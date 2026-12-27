@@ -157,6 +157,13 @@ label.work-row{cursor:pointer}
 
 /* charts */
 .chart{background:var(--surface);border-radius:20px;padding:12px 6px 4px}
+.goal-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 10px 6px;flex-wrap:wrap}
+.goal-row[hidden]{display:none}
+.goal-value{display:flex;align-items:center;gap:8px;color:var(--today);font-weight:700}
+.goal-value::before{content:"";width:24px;border-top:2px dashed currentColor}
+.goal-row input{width:80px;padding:8px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+.goal-row .pill{padding:9px 13px}
+.goal-empty{padding:18px 10px 26px;color:var(--muted);text-align:center}
 .chart svg{width:100%;height:auto;display:block}
 .chart .ax{font-size:11px;fill:var(--muted);font-family:ui-rounded,-apple-system,sans-serif}
 .chart .vl{font-size:14px;font-weight:800;fill:var(--ink);font-family:ui-rounded,-apple-system,sans-serif}
@@ -711,10 +718,26 @@ function armed(b,label){
   setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.textContent=old; } },3000);
   return false;
 }
-function chart(pts, color){
+function weightChart(pts){
+  const goal=data.weightGoal ?? 70;
+  const header=`<div class="goal-row" id="goal-display">
+    <span class="goal-value">Цель · ${fmt(goal)} кг</span>
+    <button class="link" data-act="editGoal">Изменить</button>
+  </div>
+  <form class="goal-row" id="goal-form" hidden>
+    <label for="weight-goal">Цель, кг</label>
+    <input id="weight-goal" inputmode="decimal" value="${fmt(goal)}" required maxlength="6">
+    <button class="pill" type="submit">Готово</button>
+    <button type="button" class="link" data-act="cancelGoal">Отмена</button>
+  </form>`;
+  const content=pts.length ? chart(pts,'var(--blue)',goal,header)
+    : `<div class="chart">${header}<p class="goal-empty">Добавь первый замер веса, чтобы увидеть график.</p></div>`;
+  return `<div id="weight-chart">${content}</div>`;
+}
+function chart(pts, color, goal=null, header=''){
   if(!pts.length) return '<div class="chart nodata">Пока нет записей — график появится после первой тренировки.</div>';
   const W=340,H=180,pl=40,pr=18,pt=24,pb=26, n=pts.length, iw=W-pl-pr, ih=H-pt-pb;
-  const vs=pts.map(p=>p.v); let mn=Math.min(...vs), mx=Math.max(...vs);
+  const vs=pts.map(p=>p.v); if(goal!=null) vs.push(goal); let mn=Math.min(...vs), mx=Math.max(...vs);
   if(mn===mx){ const d=Math.max(1,Math.abs(mn)*.06); mn-=d; mx+=d; } else { const p=(mx-mn)*.18; mn-=p; mx+=p; }
   const X=i=> n===1 ? pl+iw/2 : pl+i*iw/(n-1);
   const Y=v=> pt+ih*(1-(v-mn)/(mx-mn));
@@ -727,8 +750,9 @@ function chart(pts, color){
   const dots = pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${i===n-1?5:3.5}" fill="${i===n-1?color:'var(--surface)'}" stroke="${color}" stroke-width="2"/>`).join('');
   const idx = new Set([0,n-1]); if(n>4) idx.add(Math.floor((n-1)/2));
   const xl=[...idx].map(i=>`<text x="${X(i).toFixed(1)}" y="${H-6}" text-anchor="${n===1?'middle':i===0?'start':i===n-1?'end':'middle'}" class="ax">${esc(pts[i].l)}</text>`).join('');
-  const lv=`<text x="${X(n-1).toFixed(1)}" y="${Math.max(14,Y(pts[n-1].v)-11).toFixed(1)}" text-anchor="${n===1?'middle':'end'}" class="vl">${fmt(pts[n-1].v)}</text>`;
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="График прогресса">${g}${area}${line}${dots}${xl}${lv}</svg></div>`;
+  const target=goal==null?'':`<line class="goal-line" x1="${pl}" x2="${W-pr}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--today)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  const lv=`<text x="${X(n-1).toFixed(1)}" y="${Math.max(14,Y(pts[n-1].v)-11).toFixed(1)}" text-anchor="${n===1?'middle':'end'}" class="vl" ${goal==null?'':'style="paint-order:stroke;stroke:var(--surface);stroke-width:4px"'}>${fmt(pts[n-1].v)}</text>`;
+  return `<div class="chart">${header}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${goal==null?'График прогресса':'Вес, цель '+fmt(goal)+' кг'}">${g}${area}${target}${line}${dots}${xl}${lv}</svg></div>`;
 }
 
 /* ---------- workout tab ---------- */
@@ -918,8 +942,10 @@ function renderTplEditor(){
 function lastStartSets(ex){ const b=ex.base; return b.reps&&b.reps.length ? b.reps.map(r=>({w:b.w,r})) : [{w:b.w,r:null}]; }
 
 /* ---------- body tab ---------- */
+function bodyEntries(){ return [...data.body].sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0)); }
+function bodyPoints(entries,metric){ return entries.filter(e=>e[metric]!=null).map(e=>({l:fshort(e.date), v:e[metric], date:e.date})); }
 function renderBody(){
-  const entries=[...data.body].sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));
+  const entries=bodyEntries();
   const lastVal=k=>{ for(let i=entries.length-1;i>=0;i--) if(entries[i][k]!=null) return entries[i][k]; return null; };
   let h=`<div class="top"><h1>Тело</h1><div class="sub">Вес и замеры. Заполняй только то, что измерил.</div></div>
     <div class="form"><div class="field full"><label for="b-date">Дата</label><input type="date" id="b-date" value="${today()}"></div>`;
@@ -929,8 +955,8 @@ function renderBody(){
   BM.forEach(([k,l])=>{ h+=`<button class="chip" data-act="bm" data-k="${k}" aria-pressed="${bodyMetric===k}">${l}</button>`; });
   h+='</div>';
   const m=BM.find(x=>x[0]===bodyMetric);
-  const pts=entries.filter(e=>e[bodyMetric]!=null).map(e=>({l:fshort(e.date), v:e[bodyMetric], date:e.date}));
-  h+=chart(pts,'var(--blue)');
+  const pts=bodyPoints(entries,bodyMetric);
+  h+=bodyMetric==='weight'?weightChart(pts):chart(pts,'var(--blue)');
   if(pts.length>1){ const dv=pts[pts.length-1].v-pts[0].v; h+=`<p class="sub" style="margin-top:10px">С ${fdate(pts[0].date)}: <b class="num" style="color:var(--ink)">${dv>0?'+':dv<0?'−':''}${fmt(Math.abs(dv))} ${m[2]}</b></p>`; }
   h+='<h2>Записи</h2>';
   if(!entries.length) h+='<p class="empty">Пока пусто — внеси первый замер выше.</p>';
@@ -967,6 +993,21 @@ function render(){
 }
 
 /* ---------- events ---------- */
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='goal-form') return;
+  e.preventDefault();
+  const input=document.getElementById('weight-goal');
+  const raw=input.value.trim().replace(',','.');
+  if(!/^\d{1,3}(?:\.\d)?$/.test(raw) || Number(raw)<=0){
+    toast('Укажи вес в кг, например 70 или 70,5');
+    input.focus();
+    return;
+  }
+  data.weightGoal=Number(raw);
+  save();
+  document.getElementById('weight-chart').outerHTML=weightChart(bodyPoints(bodyEntries(),'weight'));
+  toast(storageOk?'Цель сохранена':'Не удалось сохранить цель на устройстве');
+});
 document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-tab]');
   if(tb){ tab=tb.dataset.tab; if(tab!=='progress') progEx=null; render(); toTop(); return; }
@@ -1040,6 +1081,16 @@ document.addEventListener('click',e=>{
       progEx=null; exEdit=false; save(); render(); toTop(); toast('Упражнение удалено'); break; }
     case 'reset': if(!armed(b,'Точно стереть? Нажми ещё раз')) break; videoStore('readwrite',store=>store.clear()).catch(()=>toast('Не удалось очистить видео')); data=defaults(); migrate(); progEx=null; rest=null; sheet=false; save(); render(); toast('Данные стёрты'); break;
     case 'bm': bodyMetric=b.dataset.k; render(); break;
+    case 'editGoal':
+    case 'cancelGoal': {
+      const edit=act==='editGoal';
+      document.getElementById('goal-display').hidden=edit;
+      const form=document.getElementById('goal-form');
+      form.hidden=!edit;
+      form.reset();
+      if(edit){ const input=document.getElementById('weight-goal'); input.focus(); input.select(); }
+      break;
+    }
     case 'addBody': {
       const en={id:uid(), ts:Date.now(), date:document.getElementById('b-date').value||today()}; let any=false;
       BM.forEach(([k])=>{ const v=num(document.getElementById('b-'+k).value); if(v!=null){ en[k]=v; any=true; } });
