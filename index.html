@@ -178,6 +178,12 @@ label.work-row{cursor:pointer}
 .chip{border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;padding:7px 13px;border-radius:999px;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .form{background:var(--surface);border-radius:20px;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.measure-heading{display:flex;align-items:center;justify-content:space-between;margin:-6px 0 0}
+.field .measure-heading label{margin:0;font-size:14px;color:var(--ink);font-weight:600}
+.measure-info{display:grid;place-items:center;width:40px;height:40px;margin-right:-7px;flex:none;background:none;border:0;color:var(--blue);cursor:pointer}
+.measure-info svg{width:20px;height:20px}
+.measure-guide img{max-height:42dvh;background:#080b11}
+.measure-guide p{line-height:1.45;margin-top:12px}
 .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .field input,.field select{width:100%;min-width:0;font:inherit;font-size:17px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);-webkit-appearance:none;appearance:none}
 .full{grid-column:1/-1}
@@ -405,6 +411,11 @@ async function videoPanel(panel,id){
     status.textContent = 'Хранилище видео недоступно. Открой приложение в обычном режиме.';
   }
 }
+function openDetail(body){
+  detail.innerHTML = '<button type="button" class="detail-close" data-act="closeDetail" aria-label="Закрыть"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4L16 16M16 4L4 16"/></svg></button>'+body;
+  detail.showModal();
+  detail.scrollTop=0;
+}
 function showDetail(ex,animation){
   const media = exerciseMedia(ex);
   const body = animation
@@ -412,9 +423,7 @@ function showDetail(ex,animation){
        ${media ? '<div class="seg" role="group" aria-label="Демонстрация"><button>Анимация</button><button>Видео</button></div>' : ''}
        <div class="example"></div>`
     : renderExDetail(ex,true);
-  detail.innerHTML = '<button type="button" class="detail-close" data-act="closeDetail" aria-label="Закрыть"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4L16 16M16 4L4 16"/></svg></button>'+body;
-  detail.showModal();
-  detail.scrollTop=0;
+  openDetail(body);
   if(!animation) return;
   const tabs = detail.querySelectorAll('.seg button');
   function select(index){
@@ -471,7 +480,24 @@ const DEF = [
   ['Пресс','Скручивания на полу',null,null,'bw'],
   ['Поясница','Подъем на поясницу',20,12]
 ];
-const BM = [['weight','Вес','кг'],['chest','Грудь','см'],['waist','Талия','см'],['arm','Бицепс','см'],['thigh','Бедро','см']];
+const BM = [
+  ['weight','Вес','кг','Поставь весы на твёрдый ровный пол. Встань босиком по центру, равномерно распредели вес на обе ноги и дождись, пока цифры перестанут меняться.'],
+  ['shoulders','Плечи','см','Опусти и расслабь руки. Попроси помощника обвести лентой оба плеча по самым выступающим точкам дельтовидных мышц. Лента проходит вокруг рук, груди и спины.'],
+  ['chest','Грудь','см','Проведи ленту под мышками на уровне середины грудины и вокруг спины. Опусти руки и запиши обхват в конце обычного выдоха.'],
+  ['arm','Бицепс','см','Согни локоть и найди середину между верхней костной точкой плеча и локтем. Опусти и расслабь руку. Измерь обхват на этой отметке. Каждый раз измеряй одну и ту же руку.'],
+  ['waist','Талия','см','Найди сбоку середину между нижним ребром и верхним краем тазовой кости. Оберни ленту вокруг талии на этом уровне. Сделай обычный выдох, не втягивая живот.'],
+  ['thigh','Бедро','см','Найди середину между паховой складкой и верхним краем коленной чашечки. Встань с опорой на обе ноги и измерь обхват одного бедра на этой высоте. Всегда выбирай одну и ту же ногу.'],
+  ['calf','Икра','см','Поставь стопы примерно в 20 см друг от друга и равномерно распредели вес. Измерь обхват голени в самом широком месте, не поднимаясь на носки. Всегда выбирай одну и ту же ногу.']
+];
+function showMeasure(key){
+  const [,label,unit,tip]=BM.find(([k])=>k===key);
+  const note=key==='weight'?'Взвешивайся на одних и тех же весах в одно время, например утром до завтрака.':'Держи ленту горизонтально. Она должна прилегать к коже, не сдавливая её.';
+  openDetail(`<h2 id="detail-title" tabindex="-1" autofocus>${label}, ${unit}</h2>
+    <div class="measure-guide"><img src="measures/${key}.webp" alt="Как измерить показатель «${label}»">
+    <p>${tip}</p><p class="sub">${note}</p></div>`);
+  const img=detail.querySelector('img');
+  img.onerror=()=>{img.hidden=true;};
+}
 
 function defaults(){
   return {
@@ -962,14 +988,14 @@ function renderBody(){
   const lastVal=k=>{ for(let i=entries.length-1;i>=0;i--) if(entries[i][k]!=null) return entries[i][k]; return null; };
   let h=`<div class="top"><h1>Тело</h1><div class="sub">Вес и замеры. Заполняй только то, что измерил.</div></div>
     <div class="form"><div class="field full"><label for="b-date">Дата</label><input type="date" id="b-date" value="${today()}"></div>`;
-  BM.forEach(([k,l,u])=>{ const lv=lastVal(k); h+=`<div class="field ${k==='weight'?'full':''}"><label for="b-${k}">${l}, ${u}</label><input id="b-${k}" class="num" inputmode="decimal" placeholder="${lv!=null?fmt(lv):''}"></div>`; });
+  BM.forEach(([k,l,u])=>{ const lv=lastVal(k); h+=`<div class="field ${k==='weight'?'full':''}"><div class="measure-heading"><label for="b-${k}">${l}, ${u}</label><button type="button" class="measure-info" data-act="measure" data-k="${k}" aria-label="Как измерить — ${l}" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v.35"/></svg></button></div><input id="b-${k}" class="num" inputmode="decimal" placeholder="${lv!=null?fmt(lv):''}"></div>`; });
   h+=`<button class="btn full" data-act="addBody">Сохранить замер</button></div>`;
   h+='<h2>Динамика</h2><div class="chips" role="group" aria-label="Показатель">';
   BM.forEach(([k,l])=>{ h+=`<button class="chip" data-act="bm" data-k="${k}" aria-pressed="${bodyMetric===k}">${l}</button>`; });
   h+='</div>';
   const m=BM.find(x=>x[0]===bodyMetric);
   const pts=bodyPoints(entries,bodyMetric);
-  h+=bodyMetric==='weight'?weightChart(pts):chart(pts,'var(--blue)');
+  h+=bodyMetric==='weight'?weightChart(pts):pts.length?chart(pts,'var(--blue)'):'<div class="chart nodata">График появится после первого замера.</div>';
   if(pts.length>1){ const dv=pts[pts.length-1].v-pts[0].v; h+=`<p class="sub" style="margin-top:10px">С ${fdate(pts[0].date)}: <b class="num" style="color:var(--ink)">${dv>0?'+':dv<0?'−':''}${fmt(Math.abs(dv))} ${m[2]}</b></p>`; }
   h+='<h2>Записи</h2>';
   if(!entries.length) h+='<p class="empty">Пока пусто — внеси первый замер выше.</p>';
@@ -1093,7 +1119,14 @@ document.addEventListener('click',e=>{
       if(data.active) data.active.items=data.active.items.filter(it=>it.exId!==ex.id);
       progEx=null; exEdit=false; save(); render(); toTop(); toast('Упражнение удалено'); break; }
     case 'reset': if(!armed(b,'Точно стереть? Нажми ещё раз')) break; videoStore('readwrite',store=>store.clear()).catch(()=>toast('Не удалось очистить видео')); data=defaults(); migrate(); progEx=null; rest=null; sheet=false; save(); render(); toast('Данные стёрты'); break;
-    case 'bm': bodyMetric=b.dataset.k; render(); break;
+    case 'measure': showMeasure(b.dataset.k); break;
+    case 'bm': {
+      const fields=[...$app.querySelectorAll('.form input')].map(el=>[el.id,el.value]);
+      bodyMetric=b.dataset.k;
+      render();
+      for(const [id,value] of fields) document.getElementById(id).value=value;
+      break;
+    }
     case 'editGoal':
     case 'cancelGoal': {
       const edit=act==='editGoal';
