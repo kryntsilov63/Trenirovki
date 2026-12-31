@@ -193,6 +193,15 @@ label.work-row{cursor:pointer}
 .dateinp::-webkit-date-and-time-value{text-align:center}
 
 /* history */
+.measure-line{display:flex;align-items:center;gap:8px;min-height:48px;border-top:1px solid var(--line);font-size:15px}
+.measure-line:first-of-type{margin-top:10px}
+.measure-line .num{margin-left:auto;font-weight:600}
+.measure-trash{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;color:var(--red);background:transparent;border:0;border-radius:12px;cursor:pointer}
+.measure-trash:active{background:var(--surface2)}
+.measure-day summary::after{content:"";width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);margin-right:3px}
+.measure-day[open] summary::after{transform:translateY(1px) rotate(225deg)}
+.measure-day summary .num{margin-left:auto}
+
 details{background:var(--surface);border-radius:16px;margin-bottom:8px;padding:13px 14px}
 summary{list-style:none;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:650;cursor:pointer}
 summary::-webkit-details-marker{display:none}
@@ -769,11 +778,11 @@ function weightChart(pts){
     <button class="pill" type="submit">Готово</button>
     <button type="button" class="link" data-act="cancelGoal">Отмена</button>
   </form>`;
-  const content=pts.length ? chart(pts,'var(--blue)',goal,header)
+  const content=pts.length ? chart(pts,'var(--blue)',goal,header,true)
     : `<div class="chart">${header}<p class="goal-empty">Добавь первый замер веса, чтобы увидеть график.</p></div>`;
   return `<div id="weight-chart">${content}</div>`;
 }
-function chart(pts, color, goal=null, header=''){
+function chart(pts, color, goal=null, header='', allDates=false){
   if(!pts.length) return '<div class="chart nodata">Пока нет записей — график появится после первой тренировки.</div>';
   const W=340,H=180,pl=40,pr=18,pt=24,pb=26, n=pts.length, iw=W-pl-pr, ih=H-pt-pb;
   const vs=pts.map(p=>p.v); if(goal!=null) vs.push(goal); let mn=Math.min(...vs), mx=Math.max(...vs);
@@ -787,8 +796,8 @@ function chart(pts, color, goal=null, header=''){
   const area = n>1 ? `<path d="${d} L${X(n-1).toFixed(1)} ${pt+ih} L${X(0).toFixed(1)} ${pt+ih} Z" fill="${color}" opacity=".13"/>` : '';
   const line = n>1 ? `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` : '';
   const dots = pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${i===n-1?5:3.5}" fill="${i===n-1?color:'var(--surface)'}" stroke="${color}" stroke-width="2"/>`).join('');
-  const idx = new Set([0,n-1]); if(n>4) idx.add(Math.floor((n-1)/2));
-  const xl=[...idx].map(i=>`<text x="${X(i).toFixed(1)}" y="${H-6}" text-anchor="${n===1?'middle':i===0?'start':i===n-1?'end':'middle'}" class="ax">${esc(pts[i].l)}</text>`).join('');
+  const idx = allDates ? new Set(pts.keys()) : new Set([0,n-1]); if(!allDates && n>4) idx.add(Math.floor((n-1)/2));
+  const xl=[...idx].map(i=>`<text x="${X(i).toFixed(1)}" y="${H-6}" text-anchor="${allDates||n===1?'middle':i===0?'start':i===n-1?'end':'middle'}" class="ax">${esc(pts[i].l)}</text>`).join('');
   const target=goal==null?'':`<line class="goal-line" x1="${pl}" x2="${W-pr}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--today)" stroke-width="2" stroke-dasharray="6 4"/>`;
   const lv=`<text x="${X(n-1).toFixed(1)}" y="${Math.max(14,Y(pts[n-1].v)-11).toFixed(1)}" text-anchor="${n===1?'middle':'end'}" class="vl" ${goal==null?'':'style="paint-order:stroke;stroke:var(--surface);stroke-width:4px"'}>${fmt(pts[n-1].v)}</text>`;
   return `<div class="chart">${header}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${goal==null?'График прогресса':'Вес, цель '+fmt(goal)+' кг'}">${g}${area}${target}${line}${dots}${xl}${lv}</svg></div>`;
@@ -982,7 +991,14 @@ function lastStartSets(ex){ const b=ex.base; return b.reps&&b.reps.length ? b.re
 
 /* ---------- body tab ---------- */
 function bodyEntries(){ return [...data.body].sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0)); }
-function bodyPoints(entries,metric){ return entries.filter(e=>e[metric]!=null).map(e=>({l:fshort(e.date), v:e[metric], date:e.date})); }
+function bodyPoints(entries,metric){ return entries.filter(e=>e[metric]!=null).slice(-6).map(e=>({l:fshort(e.date), v:e[metric], date:e.date})); }
+function refreshBody(){
+  const fields=[...$app.querySelectorAll('.form input')].map(el=>[el.id,el.value]);
+  const open=new Set([...$app.querySelectorAll('.measure-day[open]')].map(el=>el.dataset.date));
+  render();
+  for(const [id,value] of fields) document.getElementById(id).value=value;
+  for(const el of $app.querySelectorAll('.measure-day')) el.open=open.has(el.dataset.date);
+}
 function renderBody(){
   const entries=bodyEntries();
   const lastVal=k=>{ for(let i=entries.length-1;i>=0;i--) if(entries[i][k]!=null) return entries[i][k]; return null; };
@@ -995,14 +1011,32 @@ function renderBody(){
   h+='</div>';
   const m=BM.find(x=>x[0]===bodyMetric);
   const pts=bodyPoints(entries,bodyMetric);
-  h+=bodyMetric==='weight'?weightChart(pts):pts.length?chart(pts,'var(--blue)'):'<div class="chart nodata">График появится после первого замера.</div>';
+  h+=bodyMetric==='weight'?weightChart(pts):pts.length?chart(pts,'var(--blue)',null,'',true):'<div class="chart nodata">График появится после первого замера.</div>';
   if(pts.length>1){ const dv=pts[pts.length-1].v-pts[0].v; h+=`<p class="sub" style="margin-top:10px">С ${fdate(pts[0].date)}: <b class="num" style="color:var(--ink)">${dv>0?'+':dv<0?'−':''}${fmt(Math.abs(dv))} ${m[2]}</b></p>`; }
   h+='<h2>Записи</h2>';
   if(!entries.length) h+='<p class="empty">Пока пусто — внеси первый замер выше.</p>';
-  [...entries].reverse().forEach(e=>{
-    const parts=BM.filter(([k])=>e[k]!=null).map(([k,l,u])=>`${l} ${fmt(e[k])} ${u}`);
-    h+=`<details><summary><span>${fdate(e.date)}</span><span class="muted num">${e.weight!=null?fmt(e.weight)+' кг':''}</span></summary>${parts.map(p=>`<div class="hl"><span>${esc(p)}</span></div>`).join('')}<button class="link danger" data-act="delBody" data-id="${e.id}">Удалить запись</button></details>`;
-  });
+  const days=new Map();
+  const indices=new Map(data.body.map((entry,index)=>[entry,index]));
+  for(const entry of [...entries].reverse()){
+    if(!days.has(entry.date)) days.set(entry.date,[]);
+    days.get(entry.date).push(entry);
+  }
+  for(const [date,day] of days){
+    const weight=day.find(e=>e.weight!=null);
+    const label=fdate(date)+(date.slice(0,4)!==today().slice(0,4)?' '+date.slice(0,4):'');
+    h+=`<details class="measure-day" data-date="${esc(date)}"><summary><span>${esc(label)}</span><span class="muted num">${weight?fmt(weight.weight)+' кг':''}</span></summary>`;
+    for(const [key,name,unit] of BM){
+      for(const entry of day){
+        if(entry[key]==null) continue;
+        const value=fmt(entry[key])+' '+unit;
+        h+=`<div class="measure-line"><span>${name}</span><span class="num">${value}</span>
+          <button type="button" class="measure-trash" data-act="delBody" data-i="${indices.get(entry)}" data-k="${key}" aria-label="Удалить замер — ${name}, ${value}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7"/></svg>
+          </button></div>`;
+      }
+    }
+    h+='</details>';
+  }
   return h;
 }
 
@@ -1120,13 +1154,7 @@ document.addEventListener('click',e=>{
       progEx=null; exEdit=false; save(); render(); toTop(); toast('Упражнение удалено'); break; }
     case 'reset': if(!armed(b,'Точно стереть? Нажми ещё раз')) break; videoStore('readwrite',store=>store.clear()).catch(()=>toast('Не удалось очистить видео')); data=defaults(); migrate(); progEx=null; rest=null; sheet=false; save(); render(); toast('Данные стёрты'); break;
     case 'measure': showMeasure(b.dataset.k); break;
-    case 'bm': {
-      const fields=[...$app.querySelectorAll('.form input')].map(el=>[el.id,el.value]);
-      bodyMetric=b.dataset.k;
-      render();
-      for(const [id,value] of fields) document.getElementById(id).value=value;
-      break;
-    }
+    case 'bm': bodyMetric=b.dataset.k; refreshBody(); break;
     case 'editGoal':
     case 'cancelGoal': {
       const edit=act==='editGoal';
@@ -1160,7 +1188,17 @@ document.addEventListener('click',e=>{
       data.active={date:today(), tplId:t.id, name:t.name, items:t.exIds.filter(exById).map(newItem)}; save(); render(); toTop(); break; }
     case 'exportData': exportData(); break;
     case 'importData': document.getElementById('importFile').click(); break;
-    case 'delBody': if(!armed(b,'Нажми ещё раз для удаления')) break; data.body=data.body.filter(x=>x.id!==id); save(); render(); break;
+    case 'delBody': {
+      const entry=data.body[i], metric=BM.find(([k])=>k===b.dataset.k);
+      if(!entry || !metric || entry[metric[0]]==null) break;
+      const [key,name,unit]=metric;
+      if(!confirm(`Удалить замер «${name}» за ${fdate(entry.date)} ${entry.date.slice(0,4)} — ${fmt(entry[key])} ${unit}?`)) break;
+      delete entry[key];
+      if(!BM.some(([k])=>entry[k]!=null)) data.body.splice(i,1);
+      save();
+      refreshBody();
+      break;
+    }
   }
 });
 document.addEventListener('input',e=>{
