@@ -784,13 +784,14 @@ function weightChart(pts){
 }
 function chart(pts, color, goal=null, header='', allDates=false){
   if(!pts.length) return '<div class="chart nodata">Пока нет записей — график появится после первой тренировки.</div>';
-  const W=340,H=180,pl=40,pr=18,pt=24,pb=26, n=pts.length, iw=W-pl-pr, ih=H-pt-pb;
+  const W=340,H=180,pl=goal!=null && fmt(goal).length>=5 ? 48 : 40,pr=18,pt=24,pb=26, n=pts.length, iw=W-pl-pr, ih=H-pt-pb;
   const vs=pts.map(p=>p.v); if(goal!=null) vs.push(goal); let mn=Math.min(...vs), mx=Math.max(...vs);
   if(mn===mx){ const d=Math.max(1,Math.abs(mn)*.06); mn-=d; mx+=d; } else { const p=(mx-mn)*.18; mn-=p; mx+=p; }
   const X=i=> n===1 ? pl+iw/2 : pl+i*iw/(n-1);
   const Y=v=> pt+ih*(1-(v-mn)/(mx-mn));
   let g='';
   for(let k=0;k<3;k++){ const v=mn+(mx-mn)*(k/2), y=Y(v).toFixed(1);
+    if(goal!=null && (Math.abs(Y(goal)-Y(v))<15 || fmt(v)===fmt(goal))) continue;
     g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/><text x="${pl-6}" y="${(+y+4)}" text-anchor="end" class="ax">${fmt(v)}</text>`; }
   const d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ');
   const area = n>1 ? `<path d="${d} L${X(n-1).toFixed(1)} ${pt+ih} L${X(0).toFixed(1)} ${pt+ih} Z" fill="${color}" opacity=".13"/>` : '';
@@ -798,7 +799,7 @@ function chart(pts, color, goal=null, header='', allDates=false){
   const dots = pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${i===n-1?5:3.5}" fill="${i===n-1?color:'var(--surface)'}" stroke="${color}" stroke-width="2"/>`).join('');
   const idx = allDates ? new Set(pts.keys()) : new Set([0,n-1]); if(!allDates && n>4) idx.add(Math.floor((n-1)/2));
   const xl=[...idx].map(i=>`<text x="${X(i).toFixed(1)}" y="${H-6}" text-anchor="${allDates||n===1?'middle':i===0?'start':i===n-1?'end':'middle'}" class="ax">${esc(pts[i].l)}</text>`).join('');
-  const target=goal==null?'':`<line class="goal-line" x1="${pl}" x2="${W-pr}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--today)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  const target=goal==null?'':`<text class="goal-tick num" x="${pl-6}" y="${Y(goal)}" dy="0.35em" text-anchor="end" fill="var(--today)" font-size="13" font-weight="800">${fmt(goal)}</text><line class="goal-line" x1="${pl}" x2="${W-pr}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--today)" stroke-width="2" stroke-dasharray="6 4"/>`;
   const lv=`<text x="${X(n-1).toFixed(1)}" y="${Math.max(14,Y(pts[n-1].v)-11).toFixed(1)}" text-anchor="${n===1?'middle':'end'}" class="vl" ${goal==null?'':'style="paint-order:stroke;stroke:var(--surface);stroke-width:4px"'}>${fmt(pts[n-1].v)}</text>`;
   return `<div class="chart">${header}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${goal==null?'График прогресса':'Вес, цель '+fmt(goal)+' кг'}">${g}${area}${target}${line}${dots}${xl}${lv}</svg></div>`;
 }
